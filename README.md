@@ -1,7 +1,7 @@
 # 👁️ Argos: the hundred-eyed AI research desk that can't be fooled
 
-[![tests-and-shock-lab](https://github.com/maneesh-30/Argos/actions/workflows/ci.yml/badge.svg)](https://github.com/maneesh-30/Argos/actions/workflows/ci.yml)
-[![Shock Lab](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/maneesh-30/Argos/main/shocklab/badge.json)](shocklab/RESULTS.md)
+[![tests-and-shock-lab](https://github.com/maneesh-30/argos-signal-desk/actions/workflows/ci.yml/badge.svg)](https://github.com/maneesh-30/argos-signal-desk/actions/workflows/ci.yml)
+[![Shock Lab](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/maneesh-30/argos-signal-desk/main/shocklab/badge.json)](shocklab/RESULTS.md)
 [![Cloud Run](https://img.shields.io/badge/Cloud%20Run-live-4285F4?logo=googlecloud&logoColor=white)](https://argos-901741905186.asia-south1.run.app)
 [![Live demo](https://img.shields.io/badge/live%20demo-argos--ai.streamlit.app-DC3545?logo=streamlit&logoColor=white)](https://argos-ai.streamlit.app/)
 ![Tests](https://img.shields.io/badge/tests-241%20passing-brightgreen)
@@ -259,7 +259,7 @@ Details, refresh and fallback rules: [SOURCES.md](docs/SOURCES.md). No brokerage
 ## Run it
 
 ```bash
-git clone https://github.com/maneesh-30/Argos && cd Argos
+git clone https://github.com/maneesh-30/argos-signal-desk && cd argos-signal-desk
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt -r requirements-dev.txt
 streamlit run app.py                 # the web app (ARGOS_DATA=snapshot for fully offline)
