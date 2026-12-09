@@ -2,7 +2,7 @@
 
 [![tests-and-shock-lab](https://github.com/maneesh-30/argos-signal-desk/actions/workflows/ci.yml/badge.svg)](https://github.com/maneesh-30/argos-signal-desk/actions/workflows/ci.yml)
 [![Shock Lab](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/maneesh-30/argos-signal-desk/main/shocklab/badge.json)](shocklab/RESULTS.md)
-[![Cloud Run](https://img.shields.io/badge/Cloud%20Run-live-4285F4?logo=googlecloud&logoColor=white)](https://argos-901741905186.asia-south1.run.app)
+[![Cloud Run](https://img.shields.io/badge/Cloud%20Run-live-4285F4?logo=googlecloud&logoColor=white)](https://argos-signal-desk-901741905186.asia-south1.run.app)
 [![Live demo](https://img.shields.io/badge/live%20demo-argos--ai.streamlit.app-DC3545?logo=streamlit&logoColor=white)](https://argos-ai.streamlit.app/)
 ![Tests](https://img.shields.io/badge/tests-241%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-91%25-brightgreen)
@@ -17,7 +17,7 @@
 > **refuses to be manipulated**, builds a **risk-limited paper portfolio**, and explains it all to a first-time
 > investor in plain English or Hindi, with voice.
 
-### ▶️ Live app on Google Cloud Run (Gemini engine): **https://argos-901741905186.asia-south1.run.app**
+### ▶️ Live app on Google Cloud Run (Gemini engine): **https://argos-signal-desk-901741905186.asia-south1.run.app**
 Mirror on Streamlit Community Cloud (Groq engine, faster): **https://argos-ai.streamlit.app/**
 
 Pick a stock, open **⚡ Market Shock**, click a preset (real RBI hike, fake fraud claim, poisoned document, spoofed
@@ -200,7 +200,7 @@ not an independent benchmark.
 | Service | Used for | Where |
 |---|---|---|
 | **Gemini API** | Reader, debaters and Judge when `GEMINI_API_KEY` is set: `gemini-3.1-flash-lite` reads and debates, `gemini-3.5-flash` writes the thesis; JSON mode; key sent in a header, never in a URL | `argos/llm.py`, `tests/test_gemini.py` |
-| **Cloud Run** | **Live:** https://argos-901741905186.asia-south1.run.app (asia-south1, scales 0 to 2, non-root container, health check) | `Dockerfile` |
+| **Cloud Run** | **Live:** https://argos-signal-desk-901741905186.asia-south1.run.app (asia-south1, scales 0 to 2, non-root container, health check) | `Dockerfile` |
 | **Cloud Build + Artifact Registry** | Build, push and deploy pipeline | `cloudbuild.yaml` |
 | **Secret Manager** | The Gemini key is injected at deploy time, never stored in the image or repo | `cloudbuild.yaml` |
 | **Google News RSS** | Company and macro news feeds | `argos/data/news.py` |
@@ -302,7 +302,7 @@ SECURITY.md  CHANGELOG.md  LICENSE
 
 | Item | Status |
 |---|---|
-| Live deployment | ✅ Cloud Run: https://argos-901741905186.asia-south1.run.app · Streamlit: https://argos-ai.streamlit.app/ |
+| Live deployment | ✅ Cloud Run: https://argos-signal-desk-901741905186.asia-south1.run.app · Streamlit: https://argos-ai.streamlit.app/ |
 | Official sources (RBI, SEBI, NSE) | ✅ |
 | Calibration backtest | ✅ honest result: no price-only edge |
 | Gemini engine on Google Cloud Run, key in Secret Manager | ✅ |
