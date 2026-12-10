@@ -10,6 +10,7 @@ import plotly.graph_objects as go
 import streamlit as st
 import streamlit.components.v1 as components
 
+from argos import voice
 from argos.data.universe import name_of
 from argos.explain import icon_array, icon_array_text, spoken, tamil_mode, telugu_mode, what_would_change
 from argos.glossary import find_terms
@@ -110,9 +111,36 @@ def _speech(report: StockReport, mode: str) -> tuple[str, str]:
     return spoken(text), lang
 
 
+GNANI_LABEL = "🔊 Listen (Indian voice by Gnani)"
+GNANI_HELP = "Reads this summary aloud in a natural Indian voice (Gnani Vachana), in the language you chose."
+GNANI_FAILED = "The Gnani voice is busy right now, so your browser's voice is used instead."
+
+
+@st.cache_data(show_spinner=False, ttl=24 * 60 * 60, max_entries=200)
+def _gnani_audio(text: str, lang: str) -> bytes | None:
+    """Synthesised summary, cached so each text costs one Gnani call a day."""
+    return voice.synthesize(text, lang)
+
+
+def _render_gnani(text: str, lang: str) -> bool:
+    """Gnani voice on demand; False when it is unavailable so the browser button is shown instead."""
+    if not voice.available(lang):
+        return False
+    if st.button(GNANI_LABEL, key=f"gnani_{lang}", help=GNANI_HELP):
+        audio = _gnani_audio(text, lang)
+        if audio is None:
+            st.caption(GNANI_FAILED)
+            return False
+        st.audio(audio, format="audio/wav", autoplay=True)
+    return True
+
+
 def _render_listen(report: StockReport, mode: str) -> None:
-    """Read-aloud button for low-literacy and visually impaired users, in the chosen language."""
-    html_src = _listen_html(*_speech(report, mode))
+    """Read-aloud for low-literacy and visually impaired users: Gnani's Indian voice, else the browser's."""
+    speak, lang = _speech(report, mode)
+    if _render_gnani(speak, lang):
+        return
+    html_src = _listen_html(speak, lang)
     if hasattr(st, "iframe"):  # Streamlit >= 1.52: same sandboxed iframe, plus an accessible name
         st.iframe(html_src, height=LISTEN_HEIGHT, alt="Read-aloud button for the summary")
     else:
