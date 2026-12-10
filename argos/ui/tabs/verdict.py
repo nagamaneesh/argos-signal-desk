@@ -16,7 +16,7 @@ from argos.glossary import find_terms
 from argos.models import Forecast
 from argos.pipeline import StockReport
 from argos.ui.format import CB_DOWN, CB_TOTAL, CB_UP, arrow, up_down
-from argos.ui.sidebar import MODE_HINDI, MODE_RIYA, MODE_TAMIL, MODE_TELUGU
+from argos.ui.sidebar import MODE_HINDI, MODE_SIMPLE, MODE_TAMIL, MODE_TELUGU
 from argos.ui_safety import escape_md, js_string, sanitize_rich
 
 LANG_HINDI, LANG_ENGLISH = "hi-IN", "en-IN"
@@ -44,8 +44,8 @@ def kept_out_count(report: StockReport) -> int:
 
 
 def _local_text(report: StockReport, mode: str) -> str | None:
-    """The beginner explanation in the chosen language, or None for Analyst mode."""
-    if mode == MODE_RIYA:
+    """The beginner explanation in the chosen language, or None for the Detailed mode."""
+    if mode == MODE_SIMPLE:
         return report.riya
     if mode == MODE_HINDI:
         return report.hindi

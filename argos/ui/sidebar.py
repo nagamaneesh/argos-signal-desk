@@ -12,16 +12,16 @@ from argos.data.universe import UNIVERSE, name_of
 from argos.llm import LLM
 from argos.ui.data import clear_caches
 
-MODE_RIYA = "Riya mode (beginner)"
-MODE_ANALYST = "Analyst mode"
+MODE_SIMPLE = "Simple English"
+MODE_ANALYST = "Detailed (for analysts)"
 MODE_HINDI = "हिंदी"
 MODE_TAMIL = "தமிழ்"
 MODE_TELUGU = "తెలుగు"
-MODES = [MODE_RIYA, MODE_ANALYST, MODE_HINDI, MODE_TAMIL, MODE_TELUGU]
+MODES = [MODE_SIMPLE, MODE_ANALYST, MODE_HINDI, MODE_TAMIL, MODE_TELUGU]
 
 STOCK_HELP = "The NSE stock to analyse. Changing it re-runs the desk for that stock."
 MODE_HELP = (
-    "Riya mode: plain English for first-time investors. Analyst mode: the judge's full "
+    "Simple English: plain words for first-time investors. Detailed: the judge's full "
     "thesis. हिंदी: the beginner summary in Hindi. The read-aloud button follows this choice."
 )
 LARGE_TEXT_HELP = "Makes all text on the page bigger and easier to read."

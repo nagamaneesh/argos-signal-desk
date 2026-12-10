@@ -46,7 +46,7 @@ def _hits_out_of_ten(p: float) -> tuple[int, int]:
 
 
 def riya_mode(f: Forecast, n_kept_out: int) -> str:
-    """English explanation for a first-time investor ("Riya"), with guardrails applied."""
+    """English explanation for a first-time investor (the "Simple English" mode), with guardrails applied."""
     name = name_of(f.ticker)
     ups = [c for c in f.contributions if c.delta > SMALL_MOVE_PP]
     downs = [c for c in f.contributions if c.delta < -SMALL_MOVE_PP]

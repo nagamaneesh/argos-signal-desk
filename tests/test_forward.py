@@ -131,5 +131,5 @@ def test_reasons_markdown_escapes_pasted_text(desk_run):
 def test_reply_language_follows_mode(desk_run):
     r = check_forward(CEO_ARREST, desk_run)
     assert reply_languages(r, LANG_HINDI)[0] == LANG_HINDI
-    assert reply_languages(r, "Analyst mode")[0] == LANG_ENGLISH
+    assert reply_languages(r, "Detailed (for analysts)")[0] == LANG_ENGLISH
     assert sorted(reply_languages(r, LANG_HINDI)) == sorted(r.replies)

@@ -77,9 +77,9 @@ distinguishable with the common forms of colour blindness.
 
 - **Plain-language summary first.** The first line under the title answers the question in one
   sentence: the chance, the call, how many items the gate kept out, and "not investment advice".
-- **Riya mode (default).** A beginner explanation: what the percentage means ("if we made 10 calls like
+- **Simple English mode (default).** A beginner explanation: what the percentage means ("if we made 10 calls like
   this one, about N would come true"), what pushes it up or down, what was ignored, and a caution.
-- **Analyst mode** shows the judge's thesis; the scoring engine, not the language model, sets the number.
+- **Detailed mode** shows the judge's thesis; the scoring engine, not the language model, sets the number.
 - **हिंदी mode** gives the same beginner summary in Hindi.
 - **Read aloud.** The "🔊 Listen" button uses the browser's built-in speech synthesis (English `en-IN` or
   Hindi `hi-IN`, following the mode). Nothing is sent to a server.

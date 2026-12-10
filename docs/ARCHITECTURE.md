@@ -21,7 +21,7 @@ sources ─► Mailroom ─► Security Gate ─► Quarantined Reader ─► De
 | Confidence Engine | `argos/scoring.py` | base rate + cited contributions → probability + waterfall | Humility shrink for conflict and volatility; 20 to 80% cap |
 | Judge | `argos/agents/judge.py` | probability, arguments → thesis, pre-mortem, invalidation levels | May explain, may not change the number |
 | Risk Manager | `argos/portfolio.py` | forecasts + prices → paper portfolio, VaR, beta, stress tests | Hard caps in code; no edge means cash |
-| Teacher | `argos/explain.py`, `guardrails.py` | forecast → Riya / Analyst / Hindi text, speech | Output linter + disclaimer on everything shown |
+| Teacher | `argos/explain.py`, `guardrails.py` | forecast → Simple English / Detailed / Hindi / Tamil / Telugu text, speech | Output linter + disclaimer on everything shown |
 | Orchestrator | `argos/pipeline.py` | everything → `DeskRun`, JSON export | Cost-aware routing: only the stock on screen uses an LLM |
 
 ## Where to change things

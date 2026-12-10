@@ -13,7 +13,7 @@ import streamlit as st
 from argos.ask import MAX_QUESTION_CHARS, SOURCE_LLM, SUGGESTED_QUESTIONS, Answer, answer
 from argos.llm import LLM
 from argos.pipeline import DeskRun
-from argos.ui.sidebar import MODE_ANALYST, MODE_RIYA
+from argos.ui.sidebar import MODE_ANALYST, MODE_SIMPLE
 from argos.ui_safety import escape_md, sanitize_rich
 
 HISTORY_PREFIX = "ask_history_"  # session-state key prefix; one history per stock
@@ -111,7 +111,7 @@ def render(run: DeskRun, focus: str, mode: str, llm: LLM) -> None:
         f"Ask anything about {escape_md(name)} in this run. Every sentence of the answer cites this run's "
         "verified evidence and is fact-checked; Argos never gives buy or sell advice."
     )
-    if mode not in (MODE_RIYA, MODE_ANALYST):
+    if mode not in (MODE_SIMPLE, MODE_ANALYST):
         st.caption(NON_ENGLISH_HINT)
     clicked, typed = _suggestion(focus), _typed(focus, name)  # both always drawn, so neither vanishes
     question = clicked or typed
