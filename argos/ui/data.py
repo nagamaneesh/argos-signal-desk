@@ -12,6 +12,8 @@ import streamlit as st
 from argos.data import fundamentals, market, news, official
 from argos.data.universe import UNIVERSE
 from argos.models import Document
+from argos.pipeline import DeskRun
+from argos.ui.run_cache import SharedRunCache
 
 DATA_ENV_VAR = "ARGOS_DATA"
 LIVE_MODE, SNAPSHOT_MODE = "live", "snapshot"
@@ -62,10 +64,21 @@ def load_news(mode: str) -> tuple[list[dict[str, Any]], str]:
     return [asdict(d) for d in docs + fund + off], f"{src} · {fsrc} · {osrc}"
 
 
+@st.cache_resource(show_spinner=False)
+def shared_runs() -> SharedRunCache[DeskRun]:
+    """The one process-wide store of default runs (no user feed items), shared by every visitor session.
+
+    ``st.cache_resource`` returns the same object to every session and survives module reloads; the entries
+    inside expire after ``CACHE_TTL_SECONDS``, in step with the price and news caches they were built from.
+    """
+    return SharedRunCache(ttl_seconds=CACHE_TTL_SECONDS)
+
+
 def clear_caches() -> None:
-    """Force the next load to fetch again (the sidebar's Refresh button)."""
+    """Force the next load to fetch again and the next default run to be recomputed (the Refresh button)."""
     load_prices.clear()
     load_news.clear()
+    shared_runs().clear()
 
 
 def to_document(row: dict[str, Any]) -> Document:
