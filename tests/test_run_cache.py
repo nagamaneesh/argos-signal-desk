@@ -13,7 +13,7 @@ from streamlit.testing.v1 import AppTest
 from argos.llm import LLM
 from argos.models import Document
 from argos.ui import data as ui_data
-from argos.ui import runner
+from argos.ui import run_cache, runner
 from argos.ui.data import DeskData
 from argos.ui.run_cache import RunKey, SharedRunCache
 from argos.ui.sidebar import SidebarChoice
@@ -43,9 +43,9 @@ def counter(monkeypatch):
         return FakeRun(focus)
 
     monkeypatch.setattr(runner, "run_desk", fake_run_desk)
-    ui_data.clear_caches()
+    ui_data.shared_runs().clear(stand_ins=True)
     yield calls
-    ui_data.clear_caches()
+    ui_data.shared_runs().clear(stand_ins=True)
 
 
 def _data(n_docs: int = 2) -> DeskData:
@@ -210,3 +210,55 @@ def test_second_session_is_served_from_the_shared_cache(monkeypatch):
     p_first = next(m for m in first.metric if m.label.startswith("P(beats")).value
     p_second = next(m for m in second.metric if m.label.startswith("P(beats")).value
     assert p_first == p_second
+
+
+DEGRADED = {"llm_errors": 1, "trace": [{"agent": "Judge", "engine": "rules", "reason": "LLM call failed"}]}
+CLEAN = {"llm_errors": 0, "trace": [{"agent": "Judge", "engine": "llm", "reason": "ok"}]}
+
+
+def test_degraded_run_is_replaced_by_the_last_good_analysis():
+    now = [0.0]
+    cache: SharedRunCache[FakeRun] = SharedRunCache(TTL, clock=lambda: now[0])
+    good = FakeRun("A", "gemini", CLEAN)
+    cache.get_or_compute(_key(), lambda: good, keep=runner.is_shareable)
+    now[0] = TTL + 1  # the shared copy expired and the provider is failing now
+    got = cache.get_or_compute(_key(), lambda: FakeRun("A", "gemini", DEGRADED), keep=runner.is_shareable)
+    assert got.value is good and got.stale and got.from_cache
+
+
+def test_stand_in_survives_refresh_but_not_a_day():
+    now = [0.0]
+    cache: SharedRunCache[FakeRun] = SharedRunCache(TTL, clock=lambda: now[0])
+    good = FakeRun("A", "gemini", CLEAN)
+    cache.get_or_compute(_key(), lambda: good, keep=runner.is_shareable)
+    cache.clear()  # Refresh button
+    bad = FakeRun("A", "gemini", DEGRADED)
+    assert cache.get_or_compute(_key(), lambda: bad, keep=runner.is_shareable).value is good
+    now[0] = run_cache.LAST_GOOD_MAX_AGE_S
+    late = cache.get_or_compute(_key(), lambda: bad, keep=runner.is_shareable)
+    assert late.value is bad and not late.stale
+
+
+def test_stand_in_is_per_stock():
+    cache: SharedRunCache[FakeRun] = SharedRunCache(TTL)
+    cache.get_or_compute(_key("A"), lambda: FakeRun("A", "gemini", CLEAN), keep=runner.is_shareable)
+    bad = FakeRun("B", "gemini", DEGRADED)
+    assert cache.get_or_compute(_key("B"), lambda: bad, keep=runner.is_shareable).value is bad
+
+
+def test_failover_that_recovered_is_a_full_ai_run():
+    recovered = {
+        "llm_errors": 1,
+        "trace": [
+            {"agent": "Bull", "engine": "rules", "reason": "LLM call failed (503)"},
+            {"agent": "Bull", "engine": "llm", "reason": "ok"},
+        ],
+    }
+    assert runner.is_shareable(FakeRun("A", "gemini", recovered))
+    still_down = {"trace": [{"agent": "Bull", "engine": "llm"}, {"agent": "Bull", "engine": "rules"}]}
+    assert not runner.is_shareable(FakeRun("A", "gemini", still_down))
+
+
+def test_stale_label_says_the_ai_is_busy():
+    label = runner._stale_label(datetime(2026, 12, 10, 14, 30, tzinfo=UTC))
+    assert "busy" in label and "20:00 IST" in label

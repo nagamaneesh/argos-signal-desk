@@ -23,6 +23,7 @@ LIVE_MARKER = "live"  # appears in the news source line only when live feeds wer
 IST = timezone(timedelta(hours=5, minutes=30), "IST")  # NSE's time zone; Cloud Run's clock is UTC
 SECONDS_PER_MINUTE = 60
 RULES_ENGINE = "rules"  # trace engine recorded when an agent fell back from the LLM to rules
+STALE_LABEL = "The live AI is busy, so this is the last full AI analysis, from {time} IST"
 SHARED_LABEL = "Loaded the shared analysis from {time} IST (refreshes every {minutes} min)"
 
 
@@ -60,6 +61,11 @@ def _shared_label(made_at: datetime) -> str:
     return SHARED_LABEL.format(time=made_at.astimezone(IST).strftime("%H:%M"), minutes=minutes)
 
 
+def _stale_label(made_at: datetime) -> str:
+    """Status line when the live run degraded and the last good AI analysis is shown instead."""
+    return STALE_LABEL.format(time=made_at.astimezone(IST).strftime("%H:%M"))
+
+
 def run_key(choice: SidebarChoice, data: DeskData) -> RunKey:
     """Everything that decides a default run's result: stock, data snapshot and reasoning engine."""
     index = data.close.index
@@ -89,15 +95,17 @@ def _run_desk(choice: SidebarChoice, data: DeskData, extra: list[Document]) -> D
 
 
 def is_shareable(run: DeskRun) -> bool:
-    """False for a degraded online run: an LLM call failed, was refused (budget/cap) or fell back to rules.
+    """False for a degraded online run: some agent ended up on rules (call failed, refused, or reply unusable).
 
-    Such a run is still shown to the session that made it, but sharing it would serve a rules-only analysis
-    to every visitor for the next 30 minutes. Offline runs are rules by design and are always shareable.
+    Only each agent's final trace row counts: a call that failed on one model and then succeeded on the
+    other (failover) is a full AI run. Offline runs are rules by design and are always shareable.
     """
     if run.provider == OFFLINE:
         return True
-    fell_back = any(row.get("engine") == RULES_ENGINE for row in run.usage.get("trace", []))
-    return not (run.usage.get("llm_errors", 0) or fell_back)
+    final: dict[str, str] = {}
+    for row in run.usage.get("trace", []):
+        final[str(row.get("agent"))] = str(row.get("engine"))
+    return RULES_ENGINE not in final.values()
 
 
 def desk_run(choice: SidebarChoice, data: DeskData, extra: list[Document]) -> Lookup[DeskRun]:
@@ -137,7 +145,10 @@ def _execute(choice: SidebarChoice, data: DeskData) -> DeskRun:
         result = desk_run(choice, data, extra)
         run = result.value
         _show_steps(run)
-        label = _shared_label(result.made_at) if result.from_cache else _done_label(run)
+        if result.stale:
+            label = _stale_label(result.made_at)
+        else:
+            label = _shared_label(result.made_at) if result.from_cache else _done_label(run)
         status.update(label=label, state="complete", expanded=False)
     state.set_run(run)  # a shared run still becomes this session's current run (cooldown, before/after)
     return run
