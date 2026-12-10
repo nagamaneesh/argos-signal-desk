@@ -22,6 +22,8 @@ LANGUAGES = {"en-IN", "hi-IN", "ta-IN", "te-IN"}  # the app's four explanation l
 MAX_CHARS = 900
 TIMEOUT_S = 20
 HTTP_OK = 200
+SAMPLE_RATE = 24000
+WAV_MAGIC = b"RIFF"  # without audio_config the API returns headerless PCM that browsers cannot play
 USER_AGENT = "argos-research-desk/0.4"
 
 
@@ -38,7 +40,13 @@ def available(lang: str) -> bool:
 
 def _payload(text: str, lang: str) -> dict[str, Any]:
     """Request body for one synthesis call."""
-    return {"text": text[:MAX_CHARS], "voice": VOICE, "model": MODEL, "language": lang}
+    return {
+        "text": text[:MAX_CHARS],
+        "voice": VOICE,
+        "model": MODEL,
+        "language": lang,
+        "audio_config": {"sample_rate": SAMPLE_RATE, "container": "wav"},
+    }
 
 
 def synthesize(text: str, lang: str) -> bytes | None:
@@ -58,7 +66,7 @@ def synthesize(text: str, lang: str) -> bytes | None:
     except requests.RequestException as exc:
         log.warning("Gnani TTS unavailable (%s); using the browser voice", type(exc).__name__)
         return None
-    if r.status_code != HTTP_OK or not r.content:
+    if r.status_code != HTTP_OK or not r.content.startswith(WAV_MAGIC):
         log.warning("Gnani TTS returned HTTP %s; using the browser voice", r.status_code)
         return None
     return r.content

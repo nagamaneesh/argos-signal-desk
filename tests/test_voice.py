@@ -32,6 +32,13 @@ def test_supported_language_with_key_returns_audio(monkeypatch):
     assert voice.available("ta-IN") and voice.synthesize("vanakkam", "ta-IN") == b"RIFFwav"
     assert sent["url"] == voice.GNANI_TTS_URL and sent["json"]["language"] == "ta-IN"
     assert sent["headers"]["X-API-Key-ID"] == "fake-gnani-key"
+    assert sent["json"]["audio_config"]["container"] == "wav"
+
+
+def test_headerless_audio_is_rejected(monkeypatch):
+    _key(monkeypatch)
+    monkeypatch.setattr(requests, "post", lambda *a, **k: Resp(content=b"\x00\x01raw-pcm"))
+    assert voice.synthesize("hello", "en-IN") is None
 
 
 def test_unsupported_language_and_errors_fall_back(monkeypatch):
