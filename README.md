@@ -4,7 +4,7 @@
 [![Shock Lab](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nagamaneesh/argos-signal-desk/main/shocklab/badge.json)](shocklab/RESULTS.md)
 [![Cloud Run](https://img.shields.io/badge/Cloud%20Run-live-4285F4?logo=googlecloud&logoColor=white)](https://argos-signal-desk-901741905186.asia-south1.run.app)
 [![Live demo](https://img.shields.io/badge/live%20demo-argos--ai.streamlit.app-DC3545?logo=streamlit&logoColor=white)](https://argos-ai.streamlit.app/)
-![Tests](https://img.shields.io/badge/tests-495%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-501%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-93%25-brightgreen)
 ![mypy](https://img.shields.io/badge/mypy-clean-blue)
 ![Gemini](https://img.shields.io/badge/Google-Gemini%20%7C%20Cloud%20Run-4285F4?logo=google&logoColor=white)
@@ -87,7 +87,7 @@ Every claim below links to code, tests or a measured result.
 | **Code quality** | Small single-purpose modules (UI split into `argos/ui/`), typed dataclasses, docstrings on every public API, named constants instead of magic numbers; **every function at radon grade A or B (average A, 3.0)**; ruff (incl. docstring, complexity, magic-number and bandit security rules), **mypy clean (54 files)** and a **xenon complexity gate**, all enforced in CI and pre-commit | `ruff.toml`, `mypy.ini`, `pyproject.toml`, `.pre-commit-config.yaml`, [ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | **Security** | Quarantined reader, RSS parsed with `defusedxml`, uploaded PDFs scanned including hidden metadata, daily AI-call cap, `pip-audit` dependency audit in CI, injection scanner, domain-spoofing check, fail-closed gate, **escaped rendering of all untrusted text**, URL allow-list, input limits, re-run cooldown, keys only in env / Secret Manager | [SECURITY.md](SECURITY.md), `argos/guard/`, `argos/ui_safety.py` |
 | **Efficiency** | Whole 12-stock desk offline in **~0.1–0.15 s**; campaign detection made **13× faster** after profiling; LLM only for the stock on screen; per-minute token budget; cached data | [EFFICIENCY.md](docs/EFFICIENCY.md), `scripts/bench.py` |
-| **Testing** | **495 pytest tests, 93% coverage** (80% gate), Streamlit end-to-end UI tests, fake-HTTP LLM tests, a no-look-ahead backtest test, plus the **32-case Shock Lab**, all in CI | `tests/`, `shocklab/`, `.github/workflows/ci.yml` |
+| **Testing** | **501 pytest tests, 93% coverage** (80% gate), Streamlit end-to-end UI tests, fake-HTTP LLM tests, a no-look-ahead backtest test, plus the **32-case Shock Lab**, all in CI | `tests/`, `shocklab/`, `.github/workflows/ci.yml` |
 | **Accessibility** | WCAG 2.1 AA checklist with measured contrast; every chart has a text table; colour-blind-safe palette; never colour alone (▲/▼, words); labelled inputs; Hindi mode and voice; beginner "Riya mode" | [ACCESSIBILITY.md](docs/ACCESSIBILITY.md), `tests/test_app.py` |
 | **Google services** | **Gemini API** for the agents (JSON mode, verified live), **Cloud Run + Cloud Build + Artifact Registry + Secret Manager** for deployment, **Google News RSS** for news | [GOOGLE_CLOUD.md](docs/GOOGLE_CLOUD.md), `argos/llm.py`, `Dockerfile` |
 
@@ -286,7 +286,7 @@ pip install -r requirements.txt -r requirements-dev.txt
 streamlit run app.py                 # the web app (ARGOS_DATA=snapshot for fully offline)
 python run_desk.py                   # CLI: live data → outputs/*.json
 python run_desk.py --snapshot        # same, on the committed snapshot
-python -m pytest -q                  # 495 tests, offline and deterministic
+python -m pytest -q                  # 501 tests, offline and deterministic
 python -m shocklab.run               # Shock Lab report
 python scripts/backtest.py           # calibration backtest → reports/
 python scripts/bench.py              # timing per stage
@@ -316,7 +316,7 @@ argos/
   llm.py (Gemini, Groq, budget)  ui_safety.py  backtest.py  pipeline.py
   ui/          Streamlit page: sidebar, shock form, runner, headline, tabs/
 app.py  run_desk.py  Dockerfile  cloudbuild.yaml
-shocklab/  tests/ (495)  scripts/ (backtest, bench)  snapshots/  outputs/  reports/
+shocklab/  tests/ (501)  scripts/ (backtest, bench)  snapshots/  outputs/  reports/
 docs/      ARCHITECTURE  ACCESSIBILITY  CALIBRATION  EFFICIENCY  GOOGLE_CLOUD  SOURCES
 SECURITY.md  CHANGELOG.md  LICENSE
 ```
