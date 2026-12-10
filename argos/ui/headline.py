@@ -1,4 +1,4 @@
-"""Top of the results: the plain-language answer first, then alerts and the five headline numbers."""
+"""Top of the results: the hero panel's title and plain-language answer, alerts and the five headline numbers."""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ PROB_HELP = "Probability that the stock's return beats the Nifty 50 index over t
 CITATION_HELP = "Share of the agents' claims whose citation checked out against the evidence."
 CALL_HELP = "Outperform, underperform or no edge, with how confident the desk is."
 KEPT_OUT_HELP = "News items the Security Gate did not let change the number (rumours, hype or tricks)."
+HERO_KEY = "argos-hero"  # styled by argos.ui.theme (class st-key-argos-hero)
 COST_HELP = (
     "What the language-model calls in this run cost, and how long the run took. Trades are paper only."
 )
@@ -43,27 +44,30 @@ def kept_out(run: DeskRun) -> int:
 
 
 def render_title(focus: str, data: DeskData) -> Any:
-    """Title, then an empty slot for the summary (filled after the run), then the data-source line."""
-    st.title(f"👁️ Argos research desk · {name_of(focus)}")
-    summary_box = st.container()
-    st.caption(
-        f"Data: {escape_md(data.price_src)} · {escape_md(data.news_src)} · {len(data.news_docs)} documents"
-        f" · v{__version__}"
-    )
-    return summary_box
+    """Open the hero panel with the page title and the data-source line; the caller fills in the rest.
 
-
-def render_summary(summary_box: Any, run: DeskRun, focus: str) -> None:
-    """The answer in one paragraph, placed under the title so beginners read it before any chart."""
-    fc = run.reports[focus].forecast
-    with summary_box:
-        st.markdown(
-            f"**In plain words:** Argos estimates a **{fc.probability:.0%}** chance that {name_of(focus)} does "
-            f"better than the Nifty 50 over the next 4 weeks. Call: **{fc.direction}** "
-            f"({escape_md(fc.confidence_label)}). "
-            f"{kept_out(run)} of {len(run.verdicts)} news items were kept out by the Security Gate. "
-            "This is a probability, not a promise, and not investment advice."
+    The panel is a keyed container so ``argos.ui.theme`` can give it the gradient background.
+    """
+    hero = st.container(key=HERO_KEY)
+    with hero:
+        st.title(f"👁️ Argos research desk · {name_of(focus)}")
+        st.caption(
+            f"Data: {escape_md(data.price_src)} · {escape_md(data.news_src)} · {len(data.news_docs)} documents"
+            f" · v{__version__}"
         )
+    return hero
+
+
+def summary_text(run: DeskRun, focus: str) -> str:
+    """The answer in one paragraph, shown before any chart so beginners read it first."""
+    fc = run.reports[focus].forecast
+    return (
+        f"**In plain words:** Argos estimates a **{fc.probability:.0%}** chance that {name_of(focus)} does "
+        f"better than the Nifty 50 over the next 4 weeks. Call: **{fc.direction}** "
+        f"({escape_md(fc.confidence_label)}). "
+        f"{kept_out(run)} of {len(run.verdicts)} news items were kept out by the Security Gate. "
+        "This is a probability, not a promise, and not investment advice."
+    )
 
 
 def render_alerts(run: DeskRun) -> None:

@@ -11,13 +11,16 @@ import streamlit as st
 
 from argos import DISCLAIMER
 from argos.ui import state
+from argos.ui.cards import render_stock_cards
 from argos.ui.data import load_desk_data
 from argos.ui.display import apply_large_text
-from argos.ui.headline import render_alerts, render_headline, render_summary, render_title
+from argos.ui.headline import render_alerts, render_headline, render_title
+from argos.ui.hero import render_hero
 from argos.ui.runner import run_if_needed
 from argos.ui.shock import render_shock_panel
 from argos.ui.sidebar import render_sidebar
 from argos.ui.tabs import render_tabs
+from argos.ui.theme import apply_theme
 
 PAGE_TITLE = "Argos · AI research desk"
 PAGE_ICON = "👁️"
@@ -26,15 +29,19 @@ PAGE_ICON = "👁️"
 def main() -> None:
     """Render the whole page; order matters because Streamlit draws top to bottom."""
     st.set_page_config(page_title=PAGE_TITLE, page_icon=PAGE_ICON, layout="wide")
+    apply_theme()
     state.init_state()
     choice = render_sidebar()
     apply_large_text(choice.large_text)
     data = load_desk_data()
-    summary_box = render_title(choice.focus, data)
+    hero_box = render_title(choice.focus, data)
     render_shock_panel(choice.focus)
     run = run_if_needed(choice, data)
     prev = state.previous_probabilities()
-    render_summary(summary_box, run, choice.focus)
+    with hero_box:
+        render_hero(run, choice.focus, data.close, prev.get(choice.focus))
+    with choice.cards_slot:
+        render_stock_cards(run, choice.focus)
     render_alerts(run)
     render_headline(run, choice.focus, prev.get(choice.focus))
     render_tabs(run, choice.focus, choice.mode, data.close, prev, choice.llm)

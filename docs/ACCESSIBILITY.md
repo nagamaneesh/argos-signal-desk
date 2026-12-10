@@ -11,7 +11,7 @@ short. It describes `app.py` and `.streamlit/config.toml` as they are in this re
   section, every input has a visible label and help text, every chart has a title and a text
   alternative, and up/down changes are shown with symbols and words.
 - Contrast ratios below were computed with the WCAG 2.1 relative-luminance formula from the colours
-  pinned in `.streamlit/config.toml` and in `app.py`.
+  pinned in `.streamlit/config.toml` and `argos/ui/theme.py`.
 - Not done: a full audit with a screen reader (NVDA, JAWS, TalkBack) or with automated tools such as
   axe on the running page. See "Known limits".
 
@@ -19,14 +19,14 @@ short. It describes `app.py` and `.streamlit/config.toml` as they are in this re
 
 | Criterion | Status | What Argos does |
 |---|---|---|
-| 1.1.1 Non-text content | Met | The waterfall chart has a descriptive title, a "Chart summary" caption that lists every step in words (for example "3-month momentum ▲ up 3.0 pp"), and a "Chart as text: table of the same numbers" expander with the same data. The read-aloud button has an `aria-label`. Emojis are decoration next to words, never the only label. |
+| 1.1.1 Non-text content | Met | The hero's stock-vs-Nifty chart has a title and a "Chart summary" caption giving both moves and the gap in words. The waterfall chart has a descriptive title, a "Chart summary" caption that lists every step in words (for example "3-month momentum ▲ up 3.0 pp"), and a "Chart as text: table of the same numbers" expander with the same data. The read-aloud button has an `aria-label`. Emojis are decoration next to words, never the only label. |
 | 1.3.1 Info and relationships | Met | One `h1` page title, `h2` for each section (Headline numbers, Verdict, Debate, Security gate, Portfolio & risk, Evidence, How it works), `h3`/`h4` below them, in order. Tables are real data tables (`st.dataframe`). |
 | 1.3.3 Sensory characteristics | Met | Instructions never rely on colour or position alone ("press Run / Re-run analysis"). |
 | 1.4.1 Use of colour | Met | Gate status is a word ("blocked", "sanitized", "unverified", "contradicted", "accepted") next to its emoji. Chart bars carry ▲/▼ and a signed number. Changes vs the last run say "▲ up" / "▼ down". Stress tests say "✅ yes" / "❌ no"; risk limits say "within limit" / "over limit". Evidence polarity is "+ positive" / "− negative" / "0 neutral". |
 | 1.4.3 Contrast (minimum) | Met for theme colours | See the contrast table below. |
 | 1.4.4 Resize text | Expected, not separately tested | Streamlit uses relative units and browser zoom works; we have not run a formal 200% zoom check. |
 | 1.4.10 Reflow | Partly | Columns stack on narrow screens. Wide data tables scroll horizontally inside their own frame. |
-| 1.4.11 Non-text contrast | Met | Primary button fill and focus/accent colour `#DC3545` is 4.17:1 against the background. Chart bars are 8.19:1, 8.39:1 and 11.77:1. |
+| 1.4.11 Non-text contrast | Met | Primary button fill, active tab and focus outline are lime `#E4FC7C`, 17.32:1 against the background. Hero chart lines are 7.22:1 (lime) and 8.19:1 (white) on the violet gradient. Waterfall bars are 8.51:1, 8.72:1 and 12.23:1. |
 | 2.1.1 Keyboard | Met | Every control is a native Streamlit widget (select box, radio, text input, text area, buttons, tabs, expanders), all reachable with Tab and usable with Enter/Space/arrow keys. No custom mouse-only controls. |
 | 2.4.2 Page titled | Met | Browser title "Argos · AI research desk". |
 | 2.4.6 Headings and labels | Met | Every input has a visible, descriptive label (none use `label_visibility="hidden"`); limits are in the label or help text, for example "Feed item text (up to 2,000 characters)". |
@@ -37,22 +37,41 @@ short. It describes `app.py` and `.streamlit/config.toml` as they are in this re
 
 ## Contrast ratios (measured)
 
-Theme colours are pinned in `.streamlit/config.toml` (dark theme).
+Theme colours are pinned in `.streamlit/config.toml` (dark theme) and named in `argos/ui/theme.py`, which
+also holds the WCAG 2.1 contrast formula. `tests/test_theme.py` recomputes every row below and fails if
+any pair drops under its threshold, and checks that `config.toml` matches the constants.
 
-| Foreground | Background | Ratio | AA normal text (4.5:1) |
-|---|---|---|---|
-| Text `#FAFAFA` | Background `#0E1117` | 18.11:1 | Pass |
-| Text `#FAFAFA` | Panels/sidebar `#262730` | 14.22:1 | Pass |
-| White button text `#FFFFFF` | Primary `#DC3545` | 4.53:1 | Pass |
-| Primary `#DC3545` | Background `#0E1117` | 4.17:1 | Pass for UI components and large text (3:1) |
-| Chart "up" bars `#56B4E9` | Background `#0E1117` | 8.19:1 | Pass |
-| Chart "down" bars `#E69F00` | Background `#0E1117` | 8.39:1 | Pass |
-| Chart totals `#CCCCCC` | Background `#0E1117` | 11.77:1 | Pass |
+| Pair | Foreground | Background | Ratio | WCAG AA |
+|---|---|---|---|---|
+| Body text on page | `#F5F5F7` | `#0B0B0F` | 18.04:1 | Pass (4.5:1 text) |
+| Body text on panels/sidebar | `#F5F5F7` | `#16161C` | 16.55:1 | Pass (4.5:1 text) |
+| Body text on cards | `#F5F5F7` | `#1E1E26` | 15.20:1 | Pass (4.5:1 text) |
+| Muted text on page | `#A1A1AA` | `#0B0B0F` | 7.66:1 | Pass (4.5:1 text) |
+| Muted text on panels | `#A1A1AA` | `#16161C` | 7.03:1 | Pass (4.5:1 text) |
+| Muted text on cards | `#A1A1AA` | `#1E1E26` | 6.46:1 | Pass (4.5:1 text) |
+| Dark text on lime (primary button, active tab) | `#0B0B0F` | `#E4FC7C` | 17.32:1 | Pass (4.5:1 text) |
+| Lime accent on page (focus, chart line) | `#E4FC7C` | `#0B0B0F` | 17.32:1 | Pass (3:1 UI / large text) |
+| White text on hero, darkest stop | `#FFFFFF` | `#1A1238` | 17.68:1 | Pass (4.5:1 text) |
+| White text on hero, violet stop | `#FFFFFF` | `#5B3B9E` | 8.19:1 | Pass (4.5:1 text) |
+| White text on hero, coral glow | `#FFFFFF` | `#B5523C` | 4.96:1 | Pass (4.5:1 text) |
+| Muted hero text on coral glow | `#FAF8FF` | `#B5523C` | 4.71:1 | Pass (4.5:1 text) |
+| Muted hero text on violet stop | `#FAF8FF` | `#5B3B9E` | 7.77:1 | Pass (4.5:1 text) |
+| White text on hero chips | `#FFFFFF` | `#24194A` | 15.99:1 | Pass (4.5:1 text) |
+| Lime chart line on violet stop | `#E4FC7C` | `#5B3B9E` | 7.22:1 | Pass (3:1 UI / large text) |
+| White chart line on violet stop | `#FFFFFF` | `#5B3B9E` | 8.19:1 | Pass (3:1 UI / large text) |
+| Up text on cards | `#6EE7A0` | `#1E1E26` | 10.72:1 | Pass (4.5:1 text) |
+| Down text on cards | `#FF8A80` | `#1E1E26` | 7.25:1 | Pass (4.5:1 text) |
+| Chart "up" bars | `#56B4E9` | Background `#0B0B0F` | 8.51:1 | Pass |
+| Chart "down" bars | `#E69F00` | Background `#0B0B0F` | 8.72:1 | Pass |
+| Chart totals | `#CCCCCC` | Background `#0B0B0F` | 12.23:1 | Pass |
 
-The primary colour was changed from Streamlit's default `#FF4B4B` because white text on it is only
-3.3:1. The chart colours come from the Okabe-Ito palette, which stays distinguishable with the common
-forms of colour blindness; blue = pushes the chance up, orange = pulls it down, and the ▲/▼ symbols carry
-the same meaning without colour.
+The hero gradient runs from `#5B3B9E` (violet) to `#1A1238` (deep purple), with a burnt-coral glow
+`#B5523C` in the top-right corner. The glow is kept dark enough that white and the hero's secondary text
+pass 4.5:1 at its brightest point, so text can sit anywhere on the gradient, including on phones where it
+wraps into that corner. Chips and the badge on the hero have a solid `#24194A` fill. The lime accent `#E4FC7C`
+always carries near-black text (`#0B0B0F`) on top. Green/red on the stock cards always comes with
+▲/▼/■ and words ("3 pp over 50%"). The waterfall chart keeps the Okabe-Ito colours, which stay
+distinguishable with the common forms of colour blindness.
 
 ## Plain language and beginners
 
@@ -82,7 +101,7 @@ confuse a screen-reader user. Only `http`/`https` links are ever clickable.
   are Streamlit's and not ours to choose.
 - The read-aloud button sits in an iframe (a Streamlit requirement for custom HTML), which adds one extra
   Tab stop. Voice quality and Hindi support depend on the voices installed in the user's browser/OS.
-- Caption text is drawn by Streamlit at reduced opacity; we estimate about 7.9:1, which passes, but we do
-  not control that value.
+- Caption text is set to the muted grey `#A1A1AA` at full opacity by `argos/ui/theme.py` (7.66:1 on the
+  page); if a future Streamlit release renames its `data-testid` hooks, the theme falls back to Streamlit's defaults.
 - Wide tables (Security gate, Evidence) scroll sideways on phones instead of reflowing.
 - Only the dark theme has been measured; a light theme was not checked.

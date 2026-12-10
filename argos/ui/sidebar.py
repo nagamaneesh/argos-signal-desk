@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 import streamlit as st
 
@@ -35,6 +36,7 @@ class SidebarChoice:
     mode: str
     llm: LLM
     large_text: bool = False
+    cards_slot: Any = None  # sidebar container the stock cards are drawn into once the run exists
 
 
 def _code_span(text: str) -> str:
@@ -64,6 +66,9 @@ def render_sidebar() -> SidebarChoice:
         _render_engine(llm)
         if st.button("🔄 Refresh live data", help=REFRESH_HELP):
             clear_caches()
+        cards_slot = st.container()
         st.divider()
         st.caption(DISCLAIMER)
-    return SidebarChoice(focus=str(focus), mode=str(mode), llm=llm, large_text=bool(large_text))
+    return SidebarChoice(
+        focus=str(focus), mode=str(mode), llm=llm, large_text=bool(large_text), cards_slot=cards_slot
+    )
