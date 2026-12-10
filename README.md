@@ -32,7 +32,7 @@ seconds to start; a full Gemini run of all 7 agents takes about 30 s. Deployment
 ## Chosen vertical
 
 **"Signal in the noise"**: an autonomous multi-agent AI research desk for **first-time Indian retail investors**
-(persona: Riya, 22, first salary, surrounded by tips, hype and fake news).
+(persona: a first-time investor, 22, first salary, surrounded by tips, hype and fake news).
 
 ## Approach and logic
 
@@ -108,9 +108,9 @@ Plus: upload a filing (PDF, TXT, MD) into the Market Shock feed, live progress s
 
 ## The problem in one story
 
-Riya, 22, has her first salary and wants to invest. Instagram reels say *"multibagger!"*, a WhatsApp forward says
+A first-time investor, 22, has just got their first salary and wants to invest. Instagram reels say *"multibagger!"*, a WhatsApp forward says
 *"CEO arrested, sell everything!"*, and an AI chatbot confidently quotes numbers that appear in no filing.
-Institutions have research desks. Riya has noise.
+Institutions have research desks. A first-time investor has noise.
 
 AI research today fails her in four ways: it **hallucinates**, gives **no sources**, is **confidently wrong**, and is
 **easy to fool**. Argos is built so that each of those failures is blocked **by the architecture, not by a prompt**.
