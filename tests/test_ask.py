@@ -22,6 +22,9 @@ class FakeLLM:
         self.calls.append({"system": system, "user": user, "agent": agent})
         return self.payload
 
+    def note_fallback(self, agent, reason):
+        self.calls.append({"fallback": agent, "reason": reason})
+
 
 @pytest.fixture(scope="module")
 def report(desk_run):

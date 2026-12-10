@@ -138,6 +138,9 @@ def _norm(s: str) -> str:
 MAX_LLM_PASSAGES = 12  # keeps one reader call around 2-3K tokens (Groq free tier: ~8K tokens/min)
 READER_MAX_TOKENS = 1400
 DEFAULT_STRENGTH = 0.5
+READER_AGENT = "Reader"
+NOT_A_LIST = "not a list of facts"
+NO_VALID_FACTS = "no valid facts"
 
 Row = tuple[str, dict[str, Any]]  # (passage id, raw extracted fact)
 
@@ -160,24 +163,41 @@ def _choose_for_llm(store: EvidenceStore, passages: list[Passage], focus: str | 
     return sorted(relevant, key=priority, reverse=True)[:MAX_LLM_PASSAGES]
 
 
+def _valid_llm_rows(llm_rows: list[Any], by_id: dict[str, Passage]) -> list[Row]:
+    """The model's rows that name a passage it was sent and pass the quarantine contract."""
+    return [
+        (r["passage_id"], r)
+        for r in llm_rows
+        if isinstance(r, dict) and r.get("passage_id") in by_id and _validated(r, by_id[r["passage_id"]])
+    ]
+
+
 def _llm_rows(
     store: EvidenceStore, passages: list[Passage], llm: LLM, focus: str | None
 ) -> tuple[set[str], list[Row]]:
     """Send the most relevant passages to the LLM reader.
 
-    Returns the ids of the passages the LLM handled and the rows it produced; an unusable
-    reply hands every passage back to the rules."""
+    Returns the ids of the passages the LLM handled (those it gave at least one valid fact for) and
+    those rows. Every other passage, including chosen ones the reply skipped, goes to the rules reader;
+    a reply with no valid fact at all is traced as a rules fallback."""
     if not (llm.online and passages):
         return set(), []
     chosen = _choose_for_llm(store, passages, focus)
     if not chosen:
         return set(), []
     payload = "\n".join(f'<passage id="{p.id}">{p.text}</passage>' for p in chosen)
-    llm_rows = llm.complete_json(SYSTEM, payload, role="reader", max_tokens=READER_MAX_TOKENS, agent="Reader")
-    if not isinstance(llm_rows, list):
+    llm_rows = llm.complete_json(
+        SYSTEM, payload, role="reader", max_tokens=READER_MAX_TOKENS, agent=READER_AGENT
+    )
+    if llm_rows is None:
         return set(), []
-    ids = {p.id for p in chosen}
-    return ids, [(r["passage_id"], r) for r in llm_rows if isinstance(r, dict) and r.get("passage_id") in ids]
+    if not isinstance(llm_rows, list):
+        llm.note_fallback(READER_AGENT, NOT_A_LIST)
+        return set(), []
+    rows = _valid_llm_rows(llm_rows, {p.id: p for p in chosen})
+    if not rows:
+        llm.note_fallback(READER_AGENT, NO_VALID_FACTS)
+    return {pid for pid, _ in rows}, rows
 
 
 def _clamp(x: float, lo: float, hi: float) -> float:

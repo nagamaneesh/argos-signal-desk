@@ -96,6 +96,17 @@ def _parse_points(data: Any) -> list[Point] | None:
     return pts or None
 
 
+NO_VALID_POINTS = "no valid points"
+
+
+def _usable_points(llm: LLM, agent: str, data: Any) -> list[Point] | None:
+    """Validated points from a parsed reply; if a reply arrived but none survive, the trace says rules."""
+    pts = _parse_points(data)
+    if pts is None and data is not None:
+        llm.note_fallback(agent, NO_VALID_POINTS)
+    return pts
+
+
 def _llm_points(llm: LLM, role: str, ticker: str, facts: list[Fact], m: Metrics) -> list[Point] | None:
     """Ask the LLM debater for 2-4 cited points; None if the reply is unusable."""
     system = (
@@ -111,7 +122,7 @@ def _llm_points(llm: LLM, role: str, ticker: str, facts: list[Fact], m: Metrics)
         + "\n".join(_metric_lines(m))
     )
     data = llm.complete_json(system, user, role="reader", max_tokens=DEBATE_MAX_TOKENS, agent=role)
-    return _parse_points(data)
+    return _usable_points(llm, role, data)
 
 
 def _quote_point(f: Fact) -> Point:
@@ -325,10 +336,9 @@ def _llm_rebuttal(llm: LLM, me: str, opponent: Argument, facts: list[Fact], m: M
         + "\nMETRICS:\n"
         + "\n".join(_metric_lines(m))
     )
-    data = llm.complete_json(
-        system, user, role="reader", max_tokens=REBUTTAL_MAX_TOKENS, agent=f"{me} rebuttal"
-    )
-    return _parse_points(data)
+    agent = f"{me} rebuttal"
+    data = llm.complete_json(system, user, role="reader", max_tokens=REBUTTAL_MAX_TOKENS, agent=agent)
+    return _usable_points(llm, agent, data)
 
 
 def rebuttals(args: list[Argument], facts: list[Fact], m: Metrics, llm: LLM) -> list[Argument]:

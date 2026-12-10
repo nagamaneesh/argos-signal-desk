@@ -42,6 +42,9 @@ MAX_SENTENCES = 5  # longest answer, rules or model
 MAX_LLM_EVIDENCE = 40  # evidence items offered to the model
 EVIDENCE_PROMPT_CHARS = 240  # each item is clipped to this in the prompt (verification uses the full quote)
 ASK_MAX_TOKENS = 500
+ASK_AGENT = "Ask Argos"  # trace row name for the model call
+NO_VALID_SENTENCES = "no valid sentences"
+NO_VERIFIED_SENTENCES = "no sentence passed the fact-checker"
 MIN_ALIAS_CHARS = 3  # shortest stock alias matched in a question ("TCS", "ITC", "SBI")
 PEER_TIE_PP = 1.0  # probabilities closer than this (percentage points) count as "about the same"
 MAX_POINTS = 2  # debate points quoted per side
@@ -610,14 +613,16 @@ def _llm_sentences(question: str, ctx: _Context, llm: LLM) -> tuple[list[Sentenc
     shown = list(build_evidence(ctx.report, ctx.run, hostile=False).items())[:MAX_LLM_EVIDENCE]
     evidence = dict(shown)  # the model may only cite what it was shown
     data = llm.complete_json(
-        ASK_SYSTEM, _prompt(question, ctx, evidence), max_tokens=ASK_MAX_TOKENS, agent="Ask Argos"
+        ASK_SYSTEM, _prompt(question, ctx, evidence), max_tokens=ASK_MAX_TOKENS, agent=ASK_AGENT
     )
     if data is None:
         return [], ["The language model was unavailable, so the rules answered."]
-    kept, dropped = verified(parse_llm_sentences(data), evidence, ctx.report.metrics)
+    parsed = parse_llm_sentences(data)
+    kept, dropped = verified(parsed, evidence, ctx.report.metrics)
     notes = [f"{dropped} model sentence(s) removed by the fact-checker."] if dropped else []
     if not kept:
         notes.append("No model sentence passed the fact-checker, so the rules answered.")
+        llm.note_fallback(ASK_AGENT, NO_VERIFIED_SENTENCES if parsed else NO_VALID_SENTENCES)
     return kept, notes
 
 
