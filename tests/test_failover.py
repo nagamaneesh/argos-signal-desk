@@ -94,3 +94,23 @@ def test_timeout_counts_as_an_outage():
 
 def test_same_model_for_both_roles_has_nothing_to_fail_over_to():
     assert L.model_order(JUDGE, JUDGE) == [JUDGE]
+
+
+def test_unusable_reply_is_traced_as_rules_not_ok(client, monkeypatch):
+    monkeypatch.setattr(requests, "post", lambda url, **_: ok("sorry, no json here"))
+    assert client.complete_json("s", "u", role="reader", agent="Bull") is None
+    row = client.usage.trace[-1]
+    assert row["agent"] == "Bull" and row["engine"] == "rules" and "no JSON" in row["reason"]
+    assert row["tokens"] > 0  # the spend is still shown
+
+
+def test_note_fallback_adds_a_row_when_none_exists(client):
+    client.note_fallback("Judge", "missing thesis")
+    assert client.usage.trace == [
+        {
+            "agent": "Judge",
+            "engine": "rules",
+            "model": "-",
+            "reason": "AI reply unusable (missing thesis); rules used instead",
+        }
+    ]

@@ -381,6 +381,20 @@ class LLM:
         """Trace a call that was never sent (budget or daily cap), so the agent's row explains the fallback."""
         self.usage.trace.append({"agent": agent, "engine": "rules", "model": "-", "reason": reason})
 
+    def note_fallback(self, agent: str, reason: str) -> None:
+        """Record that `agent` got a reply but could not use it, so its trace row says rules, not "ok".
+
+        The tokens stay on the row (they were spent); only the engine and reason change. If the agent has no
+        successful row (the call itself failed), a rules row is added so the trace never claims an AI wrote it.
+        """
+        why = f"AI reply unusable ({reason}); rules used instead"
+        for row in reversed(self.usage.trace):
+            if row.get("agent") == agent and row.get("engine") == "llm":
+                row["engine"], row["reason"] = "rules", why
+                return
+        if not any(row.get("agent") == agent for row in self.usage.trace):
+            self.usage.trace.append({"agent": agent, "engine": "rules", "model": "-", "reason": why})
+
     def complete(
         self,
         system: str,
@@ -587,8 +601,10 @@ class LLM:
             return None
         m = re.search(r"(\{.*\}|\[.*\])", text, re.DOTALL)
         if not m:
+            self.note_fallback(agent or role, "no JSON in the reply")
             return None
         try:
             return json.loads(m.group(1))
         except json.JSONDecodeError:
+            self.note_fallback(agent or role, "malformed JSON")
             return None
