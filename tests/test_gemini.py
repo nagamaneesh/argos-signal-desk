@@ -167,7 +167,8 @@ def test_429_long_wait_falls_back_to_rules(gemini, monkeypatch):
         )
     )
     c = L.LLM("gemini")
-    assert c.complete("s", "u", agent="Bear") is None and len(calls) == 1
+    # a spent quota is treated like an outage: the other configured model is tried once, then rules
+    assert c.complete("s", "u", agent="Bear") is None and len(calls) == 2
     assert c.usage.trace[-1]["engine"] == "rules" and "429" in c.usage.trace[-1]["reason"]
     assert c.usage.errors and c.usage.errors[0].startswith("gemini/")
     assert L._used_last_minute(__import__("time").time()) == 0  # failed call frees its reservation

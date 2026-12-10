@@ -114,3 +114,9 @@ def test_note_fallback_adds_a_row_when_none_exists(client):
             "reason": "AI reply unusable (missing thesis); rules used instead",
         }
     ]
+
+
+def test_spent_quota_fails_over_to_the_other_model(client, monkeypatch):
+    calls = _route(monkeypatch, {READER: 429})
+    assert client.complete("s", "u", role="reader") == f"answer from {JUDGE}"
+    assert calls == [READER, JUDGE]

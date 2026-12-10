@@ -227,13 +227,15 @@ def _post_with_one_retry(
 
 
 def _is_outage(exc: Exception) -> bool:
-    """True for errors that say the model itself is unavailable (5xx, timeout, connection), not our request."""
+    """True when the model itself is unavailable (5xx, spent quota, timeout, connection), not our request."""
     import requests  # imported lazily, like the rest of this module, so tests can patch it
 
     if isinstance(exc, requests.ConnectionError | requests.Timeout):
         return True
     status = getattr(getattr(exc, "response", None), "status_code", None)
-    return status is not None and status >= HTTP_SERVER_ERROR
+    # A 429 that survived the one polite retry means the model's quota is spent (free tiers cap requests per
+    # model per day), so the other model, with its own quota, is the better bet.
+    return status is not None and (status >= HTTP_SERVER_ERROR or status == HTTP_TOO_MANY_REQUESTS)
 
 
 def _mark_unhealthy(model: str) -> None:
