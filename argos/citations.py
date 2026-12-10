@@ -95,6 +95,27 @@ def _is_supported(n: float, allowed: list[float]) -> bool:
     return any(abs(n - a) <= max(REL_TOLERANCE * a, ABS_TOLERANCE) for a in allowed)
 
 
+# Round-1 stance -> the fact polarity that supports it. Rebuttals and the Sceptic may legitimately cite
+# evidence on either side (to answer it, or to weigh it), so they get no stance check.
+STANCE_POLARITY = {"outperform": 1, "underperform": -1}
+CONTRADICTED = "cited evidence points the other way"
+
+
+def contradicts_stance(cites: list[str], facts: dict[str, Fact], stance: str) -> bool:
+    """True when a Bull/Bear point rests only on facts that argue the opposite side.
+
+    This is the "does the source support the claim?" check (faithfulness, as Ragas defines it) at the level
+    the desk can verify without another model: the reader tagged each fact good (+1) or bad (-1) for the
+    stock, so a bullish point whose every cited fact is bad news is not supported by its own evidence.
+    A point with any metric or neutral/same-side fact is left alone.
+    """
+    want = STANCE_POLARITY.get(stance)
+    if want is None:
+        return False
+    cited = [facts[c] for c in cites if c in facts]
+    return bool(cited) and len(cited) == len(cites) and all(f.polarity == -want for f in cited)
+
+
 def verify_point(
     text: str, cites: list[str], facts: dict[str, Fact], metrics: Metrics, allowed_extra: set[str]
 ) -> tuple[bool, str]:
@@ -112,7 +133,10 @@ def verify_point(
 def check_arguments(
     args: list[Argument], facts: list[Fact], metrics: Metrics, allowed_extra: set[str] | None = None
 ) -> tuple[list[Argument], CitationReport]:
-    """Drop every point that fails `verify_point`; returns the cleaned arguments and a report."""
+    """Drop every point that fails `verify_point` or whose evidence contradicts its stance.
+
+    Kept points carry only their valid citations, so an invented id never reaches the Judge or the UI.
+    """
     fmap = {f.id: f for f in facts}
     rep = CitationReport()
     out = []
@@ -120,10 +144,14 @@ def check_arguments(
         kept = []
         for pt in a.points:
             rep.checked += 1
-            ok, why = verify_point(pt["text"], pt.get("cites", []), fmap, metrics, allowed_extra or set())
+            extra = allowed_extra or set()
+            cites = _valid_cites(pt.get("cites", []), fmap, metrics, extra)
+            ok, why = verify_point(pt["text"], cites, fmap, metrics, extra)
+            if ok and contradicts_stance(cites, fmap, a.stance):
+                ok, why = False, CONTRADICTED
             if ok:
                 rep.passed += 1
-                kept.append(pt)
+                kept.append({**pt, "cites": cites})
             else:
                 rep.dropped.append({"agent": a.agent, "text": pt["text"], "reason": why})
         out.append(Argument(a.agent, a.stance, kept))

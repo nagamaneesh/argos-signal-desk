@@ -15,7 +15,10 @@ from argos.ui.format import pp_change, up_down
 from argos.ui_safety import escape_md
 
 PROB_HELP = "Probability that the stock's return beats the Nifty 50 index over the next 20 trading days."
-CITATION_HELP = "Share of the agents' claims whose citation checked out against the evidence."
+CITATION_HELP = (
+    "Share of the agents' claims that survived the fact-checker: each must cite real evidence, every number "
+    "must match it, and a Bull or Bear point must not rest only on evidence that argues the other side."
+)
 CALL_HELP = "Outperform, underperform or no edge, with how confident the desk is."
 KEPT_OUT_HELP = "News items the Security Gate did not let change the number (rumours, hype or tricks)."
 HERO_KEY = "argos-hero"  # styled by argos.ui.theme (class st-key-argos-hero)

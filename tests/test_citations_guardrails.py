@@ -65,3 +65,41 @@ def test_enforce_is_idempotent():
     once, _ = enforce("Neutral text.")
     twice, _ = enforce(once)
     assert once == twice and twice.count(DISCLAIMER) == 1
+
+
+def bad_fact(i="F2", q="Net profit fell 30% as bad loans jumped."):
+    return Fact(i, "d#p1", "d", q, "earnings", -1, 0.8, 0.9)
+
+
+def test_bull_point_resting_only_on_bad_news_is_dropped(metrics):
+    args = [Argument("Bull", "outperform", [{"text": "Profit is strong.", "cites": ["F2"]}])]
+    kept, rep = check_arguments(args, [bad_fact()], metrics["HDFCBANK.NS"])
+    assert kept[0].points == [] and rep.dropped[0]["reason"] == "cited evidence points the other way"
+
+
+def test_bear_point_on_bad_news_and_mixed_bull_point_are_kept(metrics):
+    m = metrics["HDFCBANK.NS"]
+    args = [
+        Argument("Bear", "underperform", [{"text": "Profit fell.", "cites": ["F2"]}]),
+        Argument("Bull", "outperform", [{"text": "Mixed, but profit rose.", "cites": ["F1", "F2"]}]),
+        Argument(
+            "Bull", "outperform", [{"text": "Bad loans, yet momentum holds.", "cites": ["F2", "M:vol_ann"]}]
+        ),
+    ]
+    kept, rep = check_arguments(args, [fact(), bad_fact()], m)
+    assert rep.passed == rep.checked == 3
+
+
+def test_rebuttal_and_sceptic_may_cite_the_other_side(metrics):
+    args = [
+        Argument("Bull (rebuttal)", "rebuttal", [{"text": "The fall is one-off.", "cites": ["F2"]}]),
+        Argument("Sceptic", "humility", [{"text": "Profit fell.", "cites": ["F2"]}]),
+    ]
+    _, rep = check_arguments(args, [bad_fact()], metrics["HDFCBANK.NS"])
+    assert rep.passed == 2
+
+
+def test_kept_points_lose_invented_citations(metrics):
+    args = [Argument("Bull", "outperform", [{"text": "Profit rose 18%.", "cites": ["F1", "F99"]}])]
+    kept, _ = check_arguments(args, [fact()], metrics["HDFCBANK.NS"])
+    assert kept[0].points[0]["cites"] == ["F1"]
