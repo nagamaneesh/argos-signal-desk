@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "argos"
-version = "0.3.0"
+version = "0.4.0"
 description = "Manipulation-resistant multi-agent AI research desk for first-time Indian investors (PromptWaves 2026, Signal in the noise)."
 readme = "README.md"
 license = { text = "MIT" }
