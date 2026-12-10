@@ -126,8 +126,9 @@ def analyse_stock(
     direction, conf = label(p)
     rt = red_team(store, verdicts, ticker)
     kept_out = len(rt.points)
-    thesis, pre, author = judge(ticker, p, direction, conf, steps, args, m, kept_out, llm)
+    thesis, pre, author = judge(ticker, p, direction, conf, steps, args, m, kept_out, llm, facts=cf + rf)
     thesis, _ = enforce(thesis)
+    pre = [enforce(item, disclaimer=False)[0] for item in pre]  # the pre-mortem is checked like the thesis
     fc = Forecast(
         ticker=ticker,
         name=name_of(ticker),

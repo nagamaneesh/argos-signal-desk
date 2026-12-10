@@ -29,11 +29,14 @@ def lint(text: str) -> list[str]:
     return [why for rx, why in COMPILED if rx.search(text)]
 
 
-def enforce(text: str) -> tuple[str, list[str]]:
-    """Neutralise banned phrases and make sure the disclaimer is present."""
+def enforce(text: str, disclaimer: bool = True) -> tuple[str, list[str]]:
+    """Neutralise banned phrases and (unless `disclaimer` is False) make sure the disclaimer is present.
+
+    Pass disclaimer=False for short list items (e.g. a pre-mortem line) shown under text that already carries it.
+    """
     issues = lint(text)
     for rx, _ in COMPILED:
         text = rx.sub(REMOVED, text)
-    if DISCLAIMER not in text:
+    if disclaimer and DISCLAIMER not in text:
         text = text.rstrip() + "\n\n" + DISCLAIMER
     return text, issues
