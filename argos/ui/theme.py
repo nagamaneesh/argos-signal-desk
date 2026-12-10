@@ -222,12 +222,16 @@ THEME_CSS = f"""<style>
   border: 1px solid {BORDER}; border-radius: 999px; padding: 0.05rem 0.4rem; font-size: 0.62rem; letter-spacing: 0.02em;
   color: {TEXT}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }}
-.argos-card-name {{ color: {TEXT}; font-size: 0.85rem; margin: 0.55rem 0 0.1rem; line-height: 1.2; }}
+.argos-card-name {{ color: {TEXT}; font-size: 0.85rem; margin: 0.55rem 0 0.1rem; line-height: 1.2; min-height: 2.4em; }}
 .argos-card-prob {{ color: {TEXT}; font-size: 1.35rem; font-weight: 300; }}
 .argos-card-call {{ color: {MUTED}; font-size: 0.75rem; }}
 .argos-card-up {{ color: {UP_GREEN}; font-size: 0.75rem; }}
 .argos-card-down {{ color: {DOWN_RED}; font-size: 0.75rem; }}
 .argos-card-flat {{ color: {MUTED}; font-size: 0.75rem; }}
+[class*="st-key-argos-card-btn-"] button {{
+  min-height: 0; padding: 0.15rem 0.25rem; margin-top: -0.35rem; border-radius: 999px; white-space: nowrap;
+}}
+[class*="st-key-argos-card-btn-"] button p {{ font-size: 0.68rem; letter-spacing: -0.01em; }}
 
 @media (max-width: 640px) {{
   .st-key-argos-hero {{ padding: 1.3rem 1.1rem 0.8rem; border-radius: 28px; }}

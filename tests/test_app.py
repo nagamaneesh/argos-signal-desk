@@ -174,3 +174,20 @@ def test_open_tab_survives_a_button_click_inside_it(app):
     _button(app, "What").click().run()
     assert not app.exception, [e.value for e in app.exception]
     assert app.session_state[TABS_KEY] == "💬 Ask Argos"
+
+
+def test_stock_card_open_button_switches_the_stock(app):
+    from argos.ui.cards import BUTTON_KEY_PREFIX
+    from argos.ui.sidebar import STOCK_KEY
+
+    first = app.sidebar.selectbox[0].value
+    opens = [
+        b for b in app.sidebar.button if str(b.key or "").startswith(BUTTON_KEY_PREFIX) and not b.disabled
+    ]
+    assert opens and all(b.help for b in opens)  # one per other stock, each with help text
+    target = opens[0].key.removeprefix(BUTTON_KEY_PREFIX)
+    assert target != first
+    opens[0].click().run()
+    assert not app.exception, [e.value for e in app.exception]
+    assert app.session_state[STOCK_KEY] == target
+    assert app.sidebar.selectbox[0].value == target

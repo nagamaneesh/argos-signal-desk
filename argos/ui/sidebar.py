@@ -25,6 +25,7 @@ MODE_HELP = (
     "thesis. हिंदी: the beginner summary in Hindi. The read-aloud button follows this choice."
 )
 LARGE_TEXT_HELP = "Makes all text on the page bigger and easier to read."
+STOCK_KEY = "focus_stock"  # the stock cards set this key to switch stock
 REFRESH_HELP = "Clear the 30-minute cache and fetch prices and news again."
 
 
@@ -58,7 +59,11 @@ def render_sidebar() -> SidebarChoice:
         st.markdown("## 👁️ Argos")
         st.caption("The hundred-eyed research desk that can't be fooled.")
         focus = st.selectbox(
-            "Stock", list(UNIVERSE), format_func=lambda t: f"{name_of(t)} ({t})", help=STOCK_HELP
+            "Stock",
+            list(UNIVERSE),
+            format_func=lambda t: f"{name_of(t)} ({t})",
+            help=STOCK_HELP,
+            key=STOCK_KEY,
         )
         mode = st.radio("Explain it", MODES, index=0, help=MODE_HELP)
         large_text = st.toggle("🔍 Large text", value=False, help=LARGE_TEXT_HELP)
