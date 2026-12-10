@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import pandas as pd
 import streamlit as st
 
@@ -26,24 +28,32 @@ TAB_LABELS = [
 def render_tabs(
     run: DeskRun, focus: str, mode: str, close: pd.DataFrame, prev: dict[str, float], llm: LLM
 ) -> None:
-    """Lay out every tab in order."""
-    tabs = st.tabs(TAB_LABELS, key=TABS_KEY)
+    """Lay out the tabs and draw only the open one.
+
+    Streamlit reruns the whole script on every click, and drawing all nine tabs (charts, tables, the portfolio
+    maths) made each click slow. With ``on_change="rerun"`` switching tabs reruns the page, and each tab's
+    ``open`` flag says which one the user is looking at, so the hidden ones cost nothing.
+    """
+    tabs = st.tabs(TAB_LABELS, key=TABS_KEY, on_change="rerun")
     report = run.reports[focus]
-    with tabs[0]:
-        verdict.render(report, focus, mode)
-    with tabs[1]:
-        ask.render(run, focus, mode, llm)
-    with tabs[2]:
-        forward.render(run, focus, mode)
-    with tabs[3]:
-        debate.render(run, report)
-    with tabs[4]:
-        gate.render(run)
-    with tabs[5]:
-        portfolio.render(run, close, prev)
-    with tabs[6]:
-        ledger.render(run, focus, close)
-    with tabs[7]:
-        evidence.render(report)
-    with tabs[8]:
-        how.render()
+    ledger.log_once(run, close)  # the track record logs every run, whether or not its tab is open
+    renderers: list[Callable[[], None]] = [
+        lambda: verdict.render(report, focus, mode),
+        lambda: ask.render(run, focus, mode, llm),
+        lambda: forward.render(run, focus, mode),
+        lambda: debate.render(run, report),
+        lambda: gate.render(run),
+        lambda: portfolio.render(run, close, prev),
+        lambda: ledger.render(run, focus, close),
+        lambda: evidence.render(report),
+        how.render,
+    ]
+    for tab, draw in zip(tabs, renderers, strict=True):
+        if is_open(tab):
+            with tab:
+                draw()
+
+
+def is_open(tab: object) -> bool:
+    """Whether a tab is the selected one; a container without the flag (e.g. in tests) counts as open."""
+    return bool(getattr(tab, "open", True))

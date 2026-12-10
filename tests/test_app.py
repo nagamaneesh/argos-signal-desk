@@ -59,10 +59,27 @@ def test_plain_language_summary_comes_first_and_headings_are_ordered(app):
     assert main_md[0].startswith("**In plain words:**")
     assert "not investment advice" in main_md[0]
     headers = [h.value for h in app.header]
-    assert headers[0] == "Headline numbers"
-    assert {"Verdict", "Debate", "Security gate", "Portfolio & risk", "Evidence", "How it works"} <= set(
-        headers
-    )
+    assert headers[0] == "Headline numbers" and "Verdict" in headers
+
+
+@pytest.mark.parametrize(
+    ("tab", "heading"),
+    [
+        ("🗣️ Debate", "Debate"),
+        ("🛡️ Security gate", "Security gate"),
+        ("📊 Portfolio & risk", "Portfolio & risk"),
+        ("📚 Evidence", "Evidence"),
+        ("ℹ️ How it works", "How it works"),
+    ],
+)
+def test_each_tab_draws_its_content_only_when_open(app, tab, heading):
+    from argos.ui.tabs import TABS_KEY
+
+    assert heading not in [h.value for h in app.header]  # hidden tabs cost nothing
+    app.session_state[TABS_KEY] = tab
+    app.run()
+    assert not app.exception, [e.value for e in app.exception]
+    assert heading in [h.value for h in app.header]
 
 
 def test_every_chart_has_a_title_and_a_text_alternative(app):
@@ -154,7 +171,7 @@ def test_every_tab_is_present_in_order(app):
     assert [t.label for t in app.tabs] == TAB_LABELS
 
 
-@pytest.mark.parametrize("mode", ["தமிழ்", "తెలుగు", "हिंदी", "Analyst mode"])
+@pytest.mark.parametrize("mode", ["தமிழ்", "తెలుగు", "हिंदी", "Detailed (for analysts)"])
 def test_every_explain_mode_renders_without_errors(app, mode):
     app.sidebar.radio[0].set_value(mode).run()
     assert not app.exception, [e.value for e in app.exception]

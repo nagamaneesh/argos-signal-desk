@@ -20,7 +20,7 @@ COIN_FLIP_BRIER = 0.25  # Brier score of always answering 50%
 OPEN_PREFIX = "open"
 
 
-def _log_once(run: DeskRun, close: pd.DataFrame) -> None:
+def log_once(run: DeskRun, close: pd.DataFrame) -> None:
     """Append this run's forecasts to the ledger the first time the tab sees it (reruns do nothing)."""
     logged = cast(set[str], st.session_state.setdefault(LOGGED_RUNS_KEY, set()))
     if run.run_id in logged:
@@ -133,7 +133,6 @@ def render(run: DeskRun, focus: str, close: pd.DataFrame) -> None:
         f"after {HORIZON_DAYS} trading days: a hit when the stock beat (or lagged) the Nifty as called. "
         f"Ledger file: {ledger.ledger_path().name} (kept outside the app's code)."
     )
-    _log_once(run, close)
     _render_live(close)
     _render_history(close)
     _render_downloads(run, focus)

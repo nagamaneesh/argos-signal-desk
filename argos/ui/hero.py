@@ -188,6 +188,12 @@ def render_hero(run: DeskRun, focus: str, close: pd.DataFrame, prev: float | Non
     """Big number and chips, the plain-words summary, then the stock-vs-index chart with its text alternative."""
     st.html(hero_html(run, focus, prev))
     st.markdown(summary_text(run, focus))
+    _render_chart(close, focus)
+
+
+@st.fragment
+def _render_chart(close: pd.DataFrame, focus: str) -> None:
+    """The window picker and chart; a fragment, so 1M/3M/6M redraws only the chart, not the whole page."""
     window = _window()
     frame = rebased(close, focus, WINDOWS[window])
     if len(frame) < MIN_POINTS:
