@@ -64,6 +64,10 @@ MODEL_PRICES = {
 USD_INR = 85.0
 TOKENS_PER_MILLION = 1e6
 HTTP_TOO_MANY_REQUESTS = 429
+HTTP_SERVER_ERROR = 500  # 5xx means the provider's model is down or overloaded, not that the request was bad
+MODEL_COOLDOWN_S = 300.0  # after a 5xx, skip that model for 5 minutes and use the other configured model
+_unhealthy_until: dict[str, float] = {}  # model -> monotonic time until which it is skipped (process-wide)
+_health_lock = threading.Lock()
 
 # --- Rate-limit budget -------------------------------------------------------------------------
 # Groq's free tier allows about 8,000 tokens per minute per organisation. We keep a shared sliding
@@ -220,6 +224,35 @@ def _post_with_one_retry(
             r = requests.post(url, timeout=timeout, headers=headers, json=body)
     r.raise_for_status()
     return r
+
+
+def _is_outage(exc: Exception) -> bool:
+    """True for errors that say the model itself is unavailable (5xx, timeout, connection), not our request."""
+    import requests  # imported lazily, like the rest of this module, so tests can patch it
+
+    if isinstance(exc, requests.ConnectionError | requests.Timeout):
+        return True
+    status = getattr(getattr(exc, "response", None), "status_code", None)
+    return status is not None and status >= HTTP_SERVER_ERROR
+
+
+def _mark_unhealthy(model: str) -> None:
+    """Skip `model` for MODEL_COOLDOWN_S seconds in every session of this process."""
+    with _health_lock:
+        _unhealthy_until[model] = time.monotonic() + MODEL_COOLDOWN_S
+
+
+def _healthy(model: str) -> bool:
+    """False while `model` is cooling down after an outage."""
+    with _health_lock:
+        return _unhealthy_until.get(model, 0.0) <= time.monotonic()
+
+
+def model_order(primary: str, backup: str) -> list[str]:
+    """Models to try for one call: the role's own model first unless it is cooling down, then the other one."""
+    if backup == primary:
+        return [primary]
+    return [primary, backup] if _healthy(primary) else [backup, primary]
 
 
 def _resolve_provider(provider: str | None) -> str:
@@ -506,16 +539,40 @@ class LLM:
         need: int,
         json_mode: bool = False,
     ) -> str | None:
-        """One provider call with accounting; any exception becomes None so the agent uses rules."""
-        model = self.models[role]
+        """One logical call with accounting and model failover; any final failure becomes None (rules)."""
+        other = "judge" if role == "reader" else "reader"
+        for model in model_order(self.models[role], self.models.get(other, self.models[role])):
+            text, retry = self._try_model(
+                model, system, user, role, max_tokens, timeout, agent, need, json_mode
+            )
+            if not retry:
+                return text
+        return None
+
+    def _try_model(
+        self,
+        model: str,
+        system: str,
+        user: str,
+        role: str,
+        max_tokens: int,
+        timeout: int,
+        agent: str,
+        need: int,
+        json_mode: bool,
+    ) -> tuple[str | None, bool]:
+        """Call one model; returns (text, try_next_model). Only an outage (5xx, timeout) moves to the next."""
         t0 = time.time()
         try:
             text, tin, tout = self._request(model, system, user, max_tokens, timeout, json_mode)
             self._record_success(model, role, agent, need, tin, tout, t0)
-            return text
+            return text, False
         except Exception as exc:
             self._record_failure(model, agent, exc)
-            return None
+            if _is_outage(exc):
+                _mark_unhealthy(model)
+                return None, True
+            return None, False
         finally:
             self.usage.seconds += time.time() - t0
 
